@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aniversariantes App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc;
+        }
+        .message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fff;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            max-width: 90%;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 min-h-screen flex flex-col items-center">
+
+    <!-- Container Principal do App -->
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl p-6 lg:p-8 flex flex-col gap-8">
+
+        <!-- App View (Visível por padrão) -->
+        <div id="app-view">
+            <!-- Cabeçalho e Botão de Troca de Visão -->
+            <header class="flex flex-col md:flex-row justify-between items-center mb-4">
+                <div class="flex items-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-rose-500" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                    </svg>
+                    <h1 class="text-3xl font-bold text-gray-800">HappyBirthday App</h1>
+                </div>
+                <div class="mt-4 md:mt-0 flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
+                    <button id="view-toggle" class="bg-indigo-600 text-white font-medium py-2 px-6 rounded-full shadow hover:bg-indigo-700 transition-colors">
+                        Mudar para Visão do Restaurante
+                    </button>
+                    <div class="flex items-center space-x-2 text-gray-600">
+                        <p class="font-bold">ID da Mesa:</p>
+                        <span id="table-id" class="font-semibold text-indigo-600">...</span>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Visão do Cliente -->
+            <div id="customer-view" class="space-y-8">
+                <!-- Banner da Promoção -->
+                <div class="bg-rose-100 border border-rose-200 rounded-xl p-6 text-center shadow-inner">
+                    <h2 class="text-2xl font-bold text-rose-800 mb-2">🎈 Aniversariante não paga!</h2>
+                    <p class="text-rose-700">Comemore seu aniversário com a gente! Traga no mínimo <strong class="text-rose-900">5 amigos pagantes</strong> e seu prato principal é por nossa conta!</p>
+                </div>
+
+                <!-- Cardápio Digital -->
+                <section>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Cardápio Digital</h2>
+                    <div id="menu-items" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Itens do cardápio serão injetados aqui pelo JavaScript -->
+                    </div>
+                </section>
+
+                <!-- Carrinho de Compras -->
+                <section class="bg-gray-50 rounded-xl p-6 shadow-inner">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Seu Pedido</h2>
+                    <div id="cart-list" class="space-y-4">
+                        <!-- Itens do carrinho serão injetados aqui -->
+                        <p id="empty-cart-message" class="text-gray-500 italic">O carrinho está vazio. Adicione itens do cardápio!</p>
+                    </div>
+                    
+                    <div class="mt-6 pt-4 border-t border-gray-200 space-y-2">
+                        <div class="flex justify-between items-center text-gray-700">
+                            <span class="font-medium">Subtotal:</span>
+                            <span id="subtotal" class="font-bold">R$ 0,00</span>
+                        </div>
+                        <div class="flex justify-between items-center text-gray-700">
+                            <span class="font-medium">Desconto Aniversariante:</span>
+                            <span id="discount" class="font-bold text-green-600">- R$ 0,00</span>
+                        </div>
+                        <div class="flex justify-between items-center text-gray-700">
+                            <span class="font-medium">Total da Mesa:</span>
+                            <span id="total-bill" class="font-bold text-xl text-indigo-600">R$ 0,00</span>
+                        </div>
+                        <div class="flex justify-between items-center text-gray-700">
+                            <span class="font-medium">Taxa do App (10%):</span>
+                            <span id="app-commission" class="font-bold text-red-500">R$ 0,00</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex flex-col md:flex-row items-center gap-4">
+                        <div class="flex-1 w-full md:w-auto">
+                            <label for="friends-count" class="block text-sm font-medium text-gray-700 mb-1">Amigos pagantes (min. 5 para o desconto):</label>
+                            <input type="number" id="friends-count" value="0" min="0" class="w-full px-4 py-2 border rounded-full focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                        </div>
+                        <button id="place-order-button" class="w-full md:w-auto bg-green-500 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-green-600 transition-colors">
+                            Fazer Pedido
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Botões de Integração com busca de localização -->
+                <section>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Encontre seu Restaurante</h2>
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <input type="text" id="location-search" placeholder="Busque por um restaurante..." class="flex-1 px-4 py-2 border rounded-full focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                        <button id="search-button" class="bg-blue-500 text-white font-medium py-2 px-6 rounded-full hover:bg-blue-600 transition-colors">Buscar</button>
+                    </div>
+                    <div id="search-results" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Resultados da busca serão injetados aqui -->
+                    </div>
+                    <a id="google-maps-link" href="#" target="_blank" class="mt-4 block w-full bg-blue-500 text-white font-bold py-3 px-8 rounded-full text-center shadow-lg hover:bg-blue-600 transition-colors">
+                        Ver no Google Maps
+                    </a>
+                </section>
+
+                <!-- Botão do WhatsApp -->
+                <a id="whatsapp-link" href="https://api.whatsapp.com/send?phone=5511999999999&text=Olá! Gostaria de fazer uma reserva." target="_blank" class="block w-full bg-green-500 text-white font-bold py-3 px-8 rounded-full text-center shadow-lg hover:bg-green-600 transition-colors">
+                    Falar no WhatsApp
+                </a>
+            </div>
+
+            <!-- Visão do Restaurante (invisível por padrão) -->
+            <div id="admin-view" class="hidden space-y-8">
+                <header class="flex justify-between items-center mb-4">
+                    <h2 class="text-3xl font-bold text-gray-800">Painel Administrativo</h2>
+                    <button id="logout-button" class="bg-gray-500 text-white font-medium py-2 px-6 rounded-full shadow hover:bg-gray-600 transition-colors">Sair</button>
+                </header>
+
+                <!-- Gerenciamento de Cardápio -->
+                <section class="bg-gray-50 rounded-xl p-6 shadow-inner">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4">Gerenciar Cardápio</h3>
+                    <div class="space-y-4">
+                        <input type="text" id="new-item-name" placeholder="Nome do Prato" class="w-full px-4 py-2 border rounded-full focus:ring-indigo-500 focus:border-indigo-500">
+                        <input type="number" id="new-item-price" placeholder="Preço" class="w-full px-4 py-2 border rounded-full focus:ring-indigo-500 focus:border-indigo-500">
+                        <button id="add-menu-item-button" class="w-full bg-indigo-600 text-white font-bold py-3 px-8 rounded-full shadow hover:bg-indigo-700 transition-colors">
+                            Adicionar Prato
+                        </button>
+                    </div>
+                    <div id="admin-menu-list" class="mt-6 space-y-4">
+                        <!-- Itens do cardápio do admin serão injetados aqui -->
+                    </div>
+                </section>
+
+                <!-- Visão de Lucro e Pedidos -->
+                <section class="bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4">Visão Geral</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-green-100 rounded-xl p-4 shadow-inner text-center">
+                            <p class="text-sm font-medium text-green-800">Total de Pedidos</p>
+                            <span id="total-orders" class="text-3xl font-bold text-green-600">0</span>
+                        </div>
+                        <div class="bg-red-100 rounded-xl p-4 shadow-inner text-center">
+                            <p class="text-sm font-medium text-red-800">Lucro do App (10%)</p>
+                            <span id="app-profit" class="text-3xl font-bold text-red-600">R$ 0,00</span>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="text-xl font-semibold mb-4 text-gray-800">Pedidos em Andamento</h3>
+                        <div id="kitchen-orders" class="space-y-4">
+                            <p class="text-gray-500 italic">Nenhum pedido em andamento no momento.</p>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Modal para mensagens -->
+    <div id="message-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-xl p-8 shadow-2xl max-w-sm w-full text-center">
+            <p id="modal-text" class="text-lg font-medium text-gray-800 mb-4"></p>
+            <button id="modal-ok-button" class="bg-indigo-600 text-white font-medium py-2 px-6 rounded-full hover:bg-indigo-700 transition-colors">OK</button>
+        </div>
+    </div>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, query, where, addDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        function showMessage(text) {
+            const modal = document.getElementById('message-modal');
+            const modalText = document.getElementById('modal-text');
+            modalText.textContent = text;
+            modal.classList.remove('hidden');
+        }
+
+        document.getElementById('modal-ok-button').addEventListener('click', () => {
+            document.getElementById('message-modal').classList.add('hidden');
+        });
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        
+        let db;
+        let auth;
+        let userId;
+        const tableId = `MESA_${Math.floor(Math.random() * 100) + 1}`;
+        document.getElementById('table-id').textContent = tableId;
+
+        const appView = document.getElementById('app-view');
+        const customerView = document.getElementById('customer-view');
+        const adminView = document.getElementById('admin-view');
+        const viewToggleButton = document.getElementById('view-toggle');
+        const logoutButton = document.getElementById('logout-button');
+        const menuItemsContainer = document.getElementById('menu-items');
+        const cartListContainer = document.getElementById('cart-list');
+        const emptyCartMessage = document.getElementById('empty-cart-message');
+        const subtotalSpan = document.getElementById('subtotal');
+        const discountSpan = document.getElementById('discount');
+        const totalBillSpan = document.getElementById('total-bill');
+        const appCommissionSpan = document.getElementById('app-commission');
+        const friendsCountInput = document.getElementById('friends-count');
+        const placeOrderButton = document.getElementById('place-order-button');
+        const kitchenOrdersContainer = document.getElementById('kitchen-orders');
+        const googleMapsLink = document.getElementById('google-maps-link');
+        const locationSearchInput = document.getElementById('location-search');
+        const searchResultsContainer = document.getElementById('search-results');
+        const searchButton = document.getElementById('search-button');
+        const adminMenuListContainer = document.getElementById('admin-menu-list');
+        const addMenuItemButton = document.getElementById('add-menu-item-button');
+        const newItemNameInput = document.getElementById('new-item-name');
+        const newItemPriceInput = document.getElementById('new-item-price');
+        const totalOrdersSpan = document.getElementById('total-orders');
+        const appProfitSpan = document.getElementById('app-profit');
+
+        const mockRestaurants = [
+            { name: "Churrascaria do Zé", location: "Churrascaria do Zé, São Paulo" },
+            { name: "Cantinho da Massa", location: "Cantinho da Massa, Rio de Janeiro" },
+            { name: "Tempero Mineiro", location: "Tempero Mineiro, Belo Horizonte" },
+            { name: "Culinária Japonesa", location: "Culinária Japonesa, Curitiba" }
+        ];
+
+        let cart = [];
+        let menuItems = [];
+
+        function searchRestaurants(query) {
+            const results = mockRestaurants.filter(rest => rest.name.toLowerCase().includes(query.toLowerCase()));
+            renderSearchResults(results);
+        }
+
+        function renderSearchResults(results) {
+            searchResultsContainer.innerHTML = '';
+            if (results.length === 0) {
+                searchResultsContainer.innerHTML = `<p class="text-gray-500 italic">Nenhum restaurante encontrado.</p>`;
+            } else {
+                results.forEach(rest => {
+                    const resultCard = document.createElement('div');
+                    resultCard.className = 'bg-white rounded-xl shadow-md p-4 text-center cursor-pointer hover:shadow-lg transform hover:-translate-y-1 transition-transform';
+                    resultCard.innerHTML = `<h3 class="text-lg font-semibold text-gray-800">${rest.name}</h3>`;
+                    resultCard.addEventListener('click', () => {
+                        updateGoogleMapsLink(rest.location);
+                        showMessage(`Localização de "${rest.name}" definida.`);
+                    });
+                    searchResultsContainer.appendChild(resultCard);
+                });
+            }
+        }
+
+        function updateGoogleMapsLink(location) {
+            const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+            googleMapsLink.href = mapsUrl;
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                userId = user.uid;
+                
+                const menuRef = collection(db, `artifacts/${appId}/public/data/menu`);
+                onSnapshot(menuRef, (snapshot) => {
+                    menuItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderMenuItems();
+                    if (user.uid === 'admin_user') { 
+                        renderAdminMenu();
+                    }
+                });
+
+                const ordersRef = collection(db, `artifacts/${appId}/public/data/orders`);
+                onSnapshot(ordersRef, (snapshot) => {
+                    const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    updateKitchenView(orders);
+                    updateAdminProfitView(orders);
+                });
+
+            } else {
+                console.log("Aguardando autenticação...");
+            }
+        });
+
+        window.onload = async function() {
+            try {
+                if (Object.keys(firebaseConfig).length > 0) {
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+                    if (typeof __initial_auth_token !== 'undefined') {
+                         await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                         await signInAnonymously(auth);
+                    }
+                    console.log("Firebase e autenticação inicializados com sucesso.");
+                } else {
+                    showMessage("Erro: Configurações do Firebase não encontradas.");
+                }
+            } catch (error) {
+                console.error("Erro ao inicializar Firebase ou autenticar:", error);
+                showMessage("Erro ao iniciar o aplicativo. Por favor, tente novamente.");
+            }
+        };
+
+        viewToggleButton.addEventListener('click', () => {
+            const isCustomerViewActive = !customerView.classList.contains('hidden');
+            if (isCustomerViewActive) {
+                customerView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                viewToggleButton.textContent = 'Mudar para Visão do Cliente';
+            } else {
+                customerView.classList.remove('hidden');
+                adminView.classList.add('hidden');
+                viewToggleButton.textContent = 'Mudar para Visão do Restaurante';
+            }
+        });
+
+        searchButton.addEventListener('click', () => {
+            const query = locationSearchInput.value;
+            if (query.trim() !== '') {
+                searchRestaurants(query);
+            } else {
+                showMessage("Por favor, digite o nome de um restaurante para buscar.");
+            }
+        });
+        
+        function renderMenuItems() {
+            menuItemsContainer.innerHTML = '';
+            menuItems.forEach(item => {
+                const itemCard = document.createElement('div');
+                itemCard.className = 'bg-white rounded-xl shadow-md p-4 text-center cursor-pointer hover:shadow-lg transform hover:-translate-y-1 transition-transform';
+                itemCard.innerHTML = `
+                    <img src="${item.img}" alt="${item.name}" class="w-full h-32 object-cover rounded-xl mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">${item.name}</h3>
+                    <p class="text-indigo-600 font-bold mt-1">R$ ${item.price.toFixed(2)}</p>
+                `;
+                itemCard.addEventListener('click', () => addItemToCart(item));
+                menuItemsContainer.appendChild(itemCard);
+            });
+        }
+
+        let cart = [];
+        function addItemToCart(item) {
+            cart.push(item);
+            updateCartUI();
+        }
+
+        function removeItemFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            cartListContainer.innerHTML = '';
+            if (cart.length === 0) {
+                emptyCartMessage.classList.remove('hidden');
+            } else {
+                emptyCartMessage.classList.add('hidden');
+                cart.forEach((item, index) => {
+                    const cartItemEl = document.createElement('div');
+                    cartItemEl.className = 'flex justify-between items-center bg-gray-100 rounded-lg p-3';
+                    cartItemEl.innerHTML = `
+                        <p class="font-medium text-gray-700">${item.name}</p>
+                        <div class="flex items-center space-x-2">
+                            <span class="font-bold text-indigo-600">R$ ${item.price.toFixed(2)}</span>
+                            <button class="remove-btn text-red-500 hover:text-red-700 transition-colors" data-index="${index}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 112 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                    cartListContainer.appendChild(cartItemEl);
+                });
+            }
+            document.querySelectorAll('.remove-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const index = e.currentTarget.dataset.index;
+                    removeItemFromCart(index);
+                });
+            });
+            updateTotals();
+        }
+
+        function updateTotals() {
+            let subtotal = cart.reduce((sum, item) => sum + item.price, 0);
+            let discount = 0;
+            const friendsCount = parseInt(friendsCountInput.value, 10);
+            if (friendsCount >= 5 && cart.length > 0) {
+                const mostExpensive = cart.reduce((max, item) => item.price > max.price ? item : max, cart[0]);
+                discount = mostExpensive.price;
+            }
+            const totalBill = subtotal - discount;
+            const appCommission = totalBill * 0.10;
+            subtotalSpan.textContent = `R$ ${subtotal.toFixed(2)}`;
+            discountSpan.textContent = `- R$ ${discount.toFixed(2)}`;
+            totalBillSpan.textContent = `R$ ${totalBill.toFixed(2)}`;
+            appCommissionSpan.textContent = `R$ ${appCommission.toFixed(2)}`;
+        }
+
+        placeOrderButton.addEventListener('click', async () => {
+            if (cart.length === 0) {
+                showMessage("Por favor, adicione itens ao seu pedido antes de continuar.");
+                return;
+            }
+            const friendsCount = parseInt(friendsCountInput.value, 10);
+            const isBirthday = friendsCount >= 5;
+            let discount = 0;
+            if (isBirthday) {
+                const mostExpensive = cart.reduce((max, item) => item.price > max.price ? item : max, cart[0]);
+                discount = mostExpensive.price;
+            }
+            const subtotal = cart.reduce((sum, item) => sum + item.price, 0);
+            const totalBill = subtotal - discount;
+            const appCommission = totalBill * 0.10;
+            const newOrder = {
+                tableId: tableId,
+                items: JSON.parse(JSON.stringify(cart)),
+                subtotal: subtotal,
+                discount: discount,
+                isBirthdayPromotion: isBirthday,
+                totalBill: totalBill,
+                appCommission: appCommission,
+                status: 'Recebido',
+                timestamp: new Date().toISOString()
+            };
+            try {
+                const ordersRef = collection(db, `artifacts/${appId}/public/data/orders`);
+                await addDoc(ordersRef, newOrder);
+                showMessage(`Pedido da ${tableId} enviado com sucesso! Aguarde, em breve será preparado. Total: R$ ${totalBill.toFixed(2)}`);
+                cart = [];
+                updateCartUI();
+            } catch (error) {
+                console.error("Erro ao adicionar pedido ao Firestore:", error);
+                showMessage("Erro ao enviar o pedido. Por favor, tente novamente.");
+            }
+        });
+
+        function updateKitchenView(orders) {
+            kitchenOrdersContainer.innerHTML = '';
+            if (orders.length === 0) {
+                kitchenOrdersContainer.innerHTML = '<p class="text-gray-500 italic">Nenhum pedido em andamento no momento.</p>';
+            } else {
+                orders.forEach(order => {
+                    const orderCard = document.createElement('div');
+                    let statusColor = '';
+                    let nextStatus = '';
+                    let statusText = '';
+                    if (order.status === 'Recebido') {
+                        statusColor = 'bg-orange-100';
+                        nextStatus = 'Em Preparo';
+                        statusText = 'Em Preparo';
+                    } else if (order.status === 'Em Preparo') {
+                        statusColor = 'bg-blue-100';
+                        nextStatus = 'Finalizado';
+                        statusText = 'Finalizado';
+                    } else {
+                        statusColor = 'bg-green-100';
+                        nextStatus = 'Finalizado';
+                        statusText = 'Finalizado';
+                    }
+                    orderCard.className = `rounded-xl p-4 shadow-inner border ${statusColor}`;
+                    orderCard.innerHTML = `
+                        <h4 class="font-bold text-lg text-gray-800">Pedido para ${order.tableId}</h4>
+                        <p class="text-sm text-gray-600 mb-2">ID: ${order.id} | Status: <span class="font-bold">${order.status}</span></p>
+                        <ul class="list-disc list-inside text-sm text-gray-700">
+                            ${order.items.map(item => `<li>${item.name} (R$ ${item.price.toFixed(2)})</li>`).join('')}
+                        </ul>
+                        <div class="mt-2 text-sm text-gray-700">
+                            <p><strong>Subtotal:</strong> R$ ${order.subtotal.toFixed(2)}</p>
+                            <p class="${order.isBirthdayPromotion ? 'text-green-600' : 'hidden'}"><strong>Desconto Aniversário:</strong> - R$ ${order.discount.toFixed(2)}</p>
+                            <p><strong>Total:</strong> <span class="text-xl font-bold text-indigo-600">R$ ${order.totalBill.toFixed(2)}</span></p>
+                            <p class="text-xs text-red-500"><strong>Taxa do App (10%):</strong> R$ ${order.appCommission.toFixed(2)}</p>
+                        </div>
+                        <div class="flex justify-end mt-4">
+                            <button class="update-status-btn bg-indigo-600 text-white font-medium py-2 px-4 rounded-full hover:bg-indigo-700 transition-colors" data-id="${order.id}" data-next-status="${nextStatus}">
+                                Marcar como ${statusText}
+                            </button>
+                        </div>
+                    `;
+                    kitchenOrdersContainer.appendChild(orderCard);
+                });
+                document.querySelectorAll('.update-status-btn').forEach(button => {
+                    button.addEventListener('click', async (e) => {
+                        const orderId = e.currentTarget.dataset.id;
+                        const nextStatus = e.currentTarget.dataset.nextStatus;
+                        const orderRef = doc(db, `artifacts/${appId}/public/data/orders`, orderId);
+                        try {
+                            await setDoc(orderRef, { status: nextStatus }, { merge: true });
+                            showMessage(`Status do pedido ${orderId} atualizado para '${nextStatus}'.`);
+                        } catch (error) {
+                            console.error("Erro ao atualizar status do pedido:", error);
+                            showMessage("Erro ao atualizar o status do pedido.");
+                        }
+                    });
+                });
+            }
+        }
+        
+        function updateAdminProfitView(orders) {
+            const totalOrders = orders.length;
+            const totalProfit = orders.reduce((sum, order) => sum + order.appCommission, 0);
+            totalOrdersSpan.textContent = totalOrders;
+            appProfitSpan.textContent = `R$ ${totalProfit.toFixed(2)}`;
+        }
+
+        function renderAdminMenu() {
+            adminMenuListContainer.innerHTML = '';
+            menuItems.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'flex justify-between items-center bg-white rounded-lg p-3 shadow-sm';
+                itemEl.innerHTML = `
+                    <div class="flex-1">
+                        <p class="font-medium text-gray-800">${item.name}</p>
+                        <p class="text-sm text-indigo-600">R$ ${item.price.toFixed(2)}</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="edit-item-btn text-blue-500 hover:text-blue-700 transition-colors" data-id="${item.id}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                            </svg>
+                        </button>
+                        <button class="delete-item-btn text-red-500 hover:text-red-700 transition-colors" data-id="${item.id}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 112 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                adminMenuListContainer.appendChild(itemEl);
+            });
+            document.querySelectorAll('.edit-item-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    const itemToEdit = menuItems.find(item => item.id === id);
+                    if (itemToEdit) {
+                        const newName = prompt("Novo nome:", itemToEdit.name);
+                        const newPrice = parseFloat(prompt("Novo preço:", itemToEdit.price.toFixed(2)));
+                        if (newName !== null && !isNaN(newPrice)) {
+                            updateMenuItem(id, newName, newPrice);
+                        }
+                    }
+                });
+            });
+            document.querySelectorAll('.delete-item-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    showMessage("Tem certeza que deseja deletar este item? Se sim, clique novamente.");
+                    e.currentTarget.onclick = () => deleteMenuItem(id);
+                });
+            });
+        }
+
+        addMenuItemButton.addEventListener('click', async () => {
+            const name = newItemNameInput.value.trim();
+            const price = parseFloat(newItemPriceInput.value);
+            if (name && !isNaN(price)) {
+                try {
+                    const menuRef = collection(db, `artifacts/${appId}/public/data/menu`);
+                    await addDoc(menuRef, { name: name, price: price, img: 'https://placehold.co/150x150/f0f0f0/666?text=Novo' });
+                    newItemNameInput.value = '';
+                    newItemPriceInput.value = '';
+                    showMessage("Prato adicionado com sucesso!");
+                } catch (error) {
+                    console.error("Erro ao adicionar prato:", error);
+                    showMessage("Erro ao adicionar prato. Tente novamente.");
+                }
+            } else {
+                showMessage("Por favor, preencha o nome e o preço do prato.");
+            }
+        });
+
+        async function updateMenuItem(id, newName, newPrice) {
+            try {
+                const itemRef = doc(db, `artifacts/${appId}/public/data/menu`, id);
+                await updateDoc(itemRef, { name: newName, price: newPrice });
+                showMessage("Prato atualizado com sucesso!");
+            } catch (error) {
+                console.error("Erro ao atualizar prato:", error);
+                showMessage("Erro ao atualizar o prato. Tente novamente.");
+            }
+        }
+
+        async function deleteMenuItem(id) {
+            try {
+                const itemRef = doc(db, `artifacts/${appId}/public/data/menu`, id);
+                await deleteDoc(itemRef);
+                showMessage("Prato excluído com sucesso!");
+            } catch (error) {
+                console.error("Erro ao excluir prato:", error);
+                showMessage("Erro ao excluir o prato. Tente novamente.");
+            }
+        }
+    </script>
+</body>
+</html>
